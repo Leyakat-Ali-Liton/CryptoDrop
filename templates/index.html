@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CryptoDrop — Encrypted Sharing & Integrity</title>
+  <style>
+    :root {
+      --bg-base: #e8eef5;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #dde4ee;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(79, 70, 229, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(5, 150, 105, 0.13), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(217, 119, 6, 0.11), transparent 42%);
+      color: var(--text);
+    }
+
+    .shell {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 18px;
+      gap: 10px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+      flex-shrink: 0;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: #1e293b;
+    }
+    .topbar span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .chips {
+      display: flex;
+      gap: 6px;
+    }
+    .chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .chip-1 { background: var(--indigo-soft); color: var(--indigo); }
+    .chip-2 { background: var(--emerald-soft); color: var(--emerald); }
+    .chip-3 { background: var(--amber-soft); color: var(--amber); }
+
+    .grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+      border-top: 4px solid var(--border);
+    }
+    .card.encrypt { border-top-color: var(--indigo); }
+    .card.decrypt { border-top-color: var(--emerald); }
+    .card.hash { border-top-color: var(--amber); }
+    .card.logs { border-top-color: var(--rose); }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+    .card-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .tag-indigo { background: var(--indigo-soft); color: var(--indigo); }
+    .tag-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-amber { background: var(--amber-soft); color: var(--amber); }
+
+    .card-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .pass-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    input[type="text"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      background: var(--surface-soft);
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--indigo);
+      background: #fff;
+    }
+    textarea {
+      resize: none;
+      height: 54px;
+      font-family: inherit;
+    }
+    input[type="file"] {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .eye {
+      position: absolute;
+      right: 8px;
+      background: none;
+      border: none;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .btn {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-indigo { background: var(--indigo); }
+    .btn-emerald { background: var(--emerald); }
+    .btn-amber { background: var(--amber); }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+    }
+    .btn-mini {
+      padding: 4px 10px;
+      font-size: 11px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .result {
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      word-break: break-all;
+      line-height: 1.4;
+    }
+    .ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .result code {
+      display: block;
+      margin-top: 4px;
+      padding: 4px 6px;
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      max-height: 44px;
+      overflow-y: auto;
+    }
+
+    .table-box {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-soft);
+      text-align: left;
+      padding: 6px 8px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+    }
+    td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .pill-ok {
+      background: #dcfce7; color: #15803d;
+      padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: 10px;
+    }
+    .pill-bad {
+      background: #fee2e2; color: #b91c1c;
+      padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>CryptoDrop</h1>
+        <span>Encrypted File Sharing &amp; Forensic Integrity Verification</span>
+      </div>
+      <div class="chips">
+        <span class="chip chip-1">AES-256-GCM</span>
+        <span class="chip chip-2">Custom .cdrop</span>
+        <span class="chip chip-3">SHA-256 / SHA-512</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card encrypt">
+        <div class="card-head">
+          <h2>1. Encrypt &amp; Package</h2>
+          <span class="tag tag-indigo">Confidentiality</span>
+        </div>
+        <div class="card-body">
+          <div class="row-2">
+            <div>
+              <label>Secret Key (k)</label>
+              <div class="pass-wrap">
+                <input type="password" id="encKey" placeholder="Enter key k..." />
+                <button type="button" class="eye" onclick="togglePass('encKey', this)">Show</button>
+              </div>
+            </div>
+            <div>
+              <label>Mode</label>
+              <select id="encMode" onchange="toggleEncMode()">
+                <option value="file">File (Image, PDF, Doc)</option>
+                <option value="text">Plain Text</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="encFileBox">
+            <label>Choose File</label>
+            <input type="file" id="encFile" />
+          </div>
+          <div id="encTextBox" style="display:none;">
+            <label>Message Text</label>
+            <textarea id="encText" placeholder="Enter sensitive text..."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-indigo" onclick="doEncrypt()">Encrypt &amp; Download .cdrop</button>
+          </div>
+          <div id="encResult"></div>
+        </div>
+      </div>
+
+      <div class="card decrypt">
+        <div class="card-head">
+          <h2>2. Decrypt &amp; Restore</h2>
+          <span class="tag tag-emerald">Access Control</span>
+        </div>
+        <div class="card-body">
+          <div class="row-2">
+            <div>
+              <label>Secret Key (k)</label>
+              <div class="pass-wrap">
+                <input type="password" id="decKey" placeholder="Enter matching key k..." />
+                <button type="button" class="eye" onclick="togglePass('decKey', this)">Show</button>
+              </div>
+            </div>
+            <div>
+              <label>Input Type</label>
+              <select id="decMode" onchange="toggleDecMode()">
+                <option value="file">.cdrop File</option>
+                <option value="text">Encrypted Text</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="decFileBox">
+            <label>Upload .cdrop File</label>
+            <input type="file" id="decFile" />
+          </div>
+          <div id="decTextBox" style="display:none;">
+            <label>Encrypted String</label>
+            <textarea id="decText" placeholder="Paste encrypted text..."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-emerald" onclick="doDecrypt()">Decrypt &amp; Recover</button>
+          </div>
+          <div id="decResult"></div>
+        </div>
+      </div>
+
+      <div class="card hash">
+        <div class="card-head">
+          <h2>3. Hashing &amp; Integrity Check</h2>
+          <span class="tag tag-amber">Tamper Detection</span>
+        </div>
+        <div class="card-body">
+          <div class="row-2">
+            <div>
+              <label>Algorithm</label>
+              <select id="hashAlgo">
+                <option value="sha256">SHA-256</option>
+                <option value="sha512">SHA-512</option>
+                <option value="md5">MD5</option>
+              </select>
+            </div>
+            <div>
+              <label>Target File</label>
+              <input type="file" id="hashFile" />
+            </div>
+          </div>
+
+          <div>
+            <label>Expected Hash Digest</label>
+            <input type="text" id="expectedHash" placeholder="Auto-filled on Generate, or paste hash to verify..." />
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-amber" onclick="doHash()">Generate Hash</button>
+            <button class="btn btn-outline" onclick="doVerify()">Verify Integrity</button>
+          </div>
+          <div id="hashResult"></div>
+        </div>
+      </div>
+
+      <div class="card logs">
+        <div class="card-head">
+          <h2>4. Forensic Activity Log</h2>
+          <button class="btn-mini" onclick="loadLogs()">Refresh</button>
+        </div>
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Action</th>
+                <th>Details</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function togglePass(id, btn) {
+      const inp = document.getElementById(id);
+      if (inp.type === "password") { inp.type = "text"; btn.textContent = "Hide"; }
+      else { inp.type = "password"; btn.textContent = "Show"; }
+    }
+
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text);
+      const old = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(() => btn.textContent = old, 1400);
+    }
+
+    function toggleEncMode() {
+      const isText = document.getElementById("encMode").value === "text";
+      document.getElementById("encTextBox").style.display = isText ? "block" : "none";
+      document.getElementById("encFileBox").style.display = isText ? "none" : "block";
+    }
+
+    function toggleDecMode() {
+      const isText = document.getElementById("decMode").value === "text";
+      document.getElementById("decTextBox").style.display = isText ? "block" : "none";
+      document.getElementById("decFileBox").style.display = isText ? "none" : "block";
+    }
+
+    async function doEncrypt() {
+      const out = document.getElementById("encResult");
+      out.innerHTML = "";
+      const mode = document.getElementById("encMode").value;
+      const key = document.getElementById("encKey").value;
+      const fd = new FormData();
+      fd.append("mode", mode);
+      fd.append("key", key);
+
+      if (mode === "text") {
+        fd.append("text", document.getElementById("encText").value);
+        const r = await fetch("/api/encrypt", { method: "POST", body: fd });
+        const data = await r.json();
+        if (!r.ok) { out.innerHTML = `<div class="result err">${data.error}</div>`; return; }
+        out.innerHTML = `<div class="result ok">Encrypted! <button class="btn-mini" onclick="copyText(document.getElementById('encOut').innerText, this)">Copy</button><code id="encOut">${data.encrypted_text}</code></div>`;
+      } else {
+        const f = document.getElementById("encFile").files[0];
+        if (!f) { out.innerHTML = `<div class="result err">Choose a file first.</div>`; return; }
+        fd.append("file", f);
+        const r = await fetch("/api/encrypt", { method: "POST", body: fd });
+        if (!r.ok) { const d = await r.json(); out.innerHTML = `<div class="result err">${d.error}</div>`; return; }
+        const blob = await r.blob();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${f.name}.cdrop`;
+        a.click();
+        out.innerHTML = `<div class="result ok">Downloaded <b>${f.name}.cdrop</b></div>`;
+      }
+      loadLogs();
+    }
+
+    async function doDecrypt() {
+      const out = document.getElementById("decResult");
+      out.innerHTML = "";
+      const mode = document.getElementById("decMode").value;
+      const key = document.getElementById("decKey").value;
+      const fd = new FormData();
+      fd.append("mode", mode);
+      fd.append("key", key);
+
+      if (mode === "text") {
+        fd.append("encrypted_text", document.getElementById("decText").value);
+        const r = await fetch("/api/decrypt", { method: "POST", body: fd });
+        const data = await r.json();
+        if (!r.ok) { out.innerHTML = `<div class="result err">${data.error}</div>`; return; }
+        out.innerHTML = `<div class="result ok">Decrypted:<code>${data.decrypted_text}</code></div>`;
+      } else {
+        const f = document.getElementById("decFile").files[0];
+        if (!f) { out.innerHTML = `<div class="result err">Choose a .cdrop file first.</div>`; return; }
+        fd.append("file", f);
+        const r = await fetch("/api/decrypt", { method: "POST", body: fd });
+        if (!r.ok) { const d = await r.json(); out.innerHTML = `<div class="result err">${d.error}</div>`; return; }
+        const disp = r.headers.get("Content-Disposition") || "";
+        const m = disp.match(/filename="?([^"]+)"?/);
+        const name = m ? m[1] : "restored_file";
+        const blob = await r.blob();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+        out.innerHTML = `<div class="result ok">Restored <b>${name}</b></div>`;
+      }
+      loadLogs();
+    }
+
+    async function doHash() {
+      const out = document.getElementById("hashResult");
+      const f = document.getElementById("hashFile").files[0];
+      if (!f) { out.innerHTML = `<div class="result err">Select a file first.</div>`; return; }
+      const fd = new FormData();
+      fd.append("mode", "file");
+      fd.append("algorithm", document.getElementById("hashAlgo").value);
+      fd.append("file", f);
+      const r = await fetch("/api/hash", { method: "POST", body: fd });
+      const data = await r.json();
+      if (!r.ok) { out.innerHTML = `<div class="result err">${data.error}</div>`; return; }
+      document.getElementById("expectedHash").value = data.digest;
+      out.innerHTML = `<div class="result ok">${data.algorithm} generated <button class="btn-mini" onclick="copyText(document.getElementById('hOut').innerText, this)">Copy</button><code id="hOut">${data.digest}</code></div>`;
+      loadLogs();
+    }
+
+    async function doVerify() {
+      const out = document.getElementById("hashResult");
+      const f = document.getElementById("hashFile").files[0];
+      const expected = document.getElementById("expectedHash").value;
+      if (!f) { out.innerHTML = `<div class="result err">Select a file first.</div>`; return; }
+      const fd = new FormData();
+      fd.append("algorithm", document.getElementById("hashAlgo").value);
+      fd.append("expected_hash", expected);
+      fd.append("file", f);
+      const r = await fetch("/api/verify", { method: "POST", body: fd });
+      const data = await r.json();
+      if (!r.ok) { out.innerHTML = `<div class="result err">${data.error}</div>`; return; }
+      if (data.valid) {
+        out.innerHTML = `<div class="result ok"><b>INTEGRITY PASSED:</b> File matches expected ${data.algorithm} digest.</div>`;
+      } else {
+        out.innerHTML = `<div class="result err"><b>TAMPERED (MISMATCH):</b><code>Actual: ${data.actual_hash}</code></div>`;
+      }
+      loadLogs();
+    }
+
+    async function loadLogs() {
+      const r = await fetch("/api/logs");
+      const data = await r.json();
+      const body = document.getElementById("logBody");
+      if (!data.logs || data.logs.length === 0) {
+        body.innerHTML = `<tr><td colspan="4" style="color:#64748b; text-align:center;">No events recorded yet.</td></tr>`;
+        return;
+      }
+      body.innerHTML = data.logs.map(row => {
+        const ok = row.status === "SUCCESS" || row.status === "PASSED";
+        return `<tr>
+          <td>${row.time.split(" ")[1]}</td>
+          <td><b>${row.action}</b></td>
+          <td>${row.detail}</td>
+          <td><span class="${ok ? "pill-ok" : "pill-bad"}">${row.status}</span></td>
+        </tr>`;
+      }).join("");
+    }
+
+    loadLogs();
+  </script>
+</body>
+</html>
